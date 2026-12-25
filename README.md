@@ -4,6 +4,10 @@ A fan-made open-world browser game on the real map of Lucknow. Drive an auto ric
 
 A fan project inspired by the idea of *Kanpur: Bhaukaal City*. All code, models and text here are new and original.
 
+**Play online:** https://patelabhay550.github.io/lucknow-game/
+
+The site is rebuilt and published by the GitHub Actions workflow `.github/workflows/static.yml` on every push to `main`.
+
 ## Play locally
 
 ```bash
@@ -45,6 +49,7 @@ scripts/fetch-data.sh      downloads OpenStreetMap extracts into scripts/raw
 scripts/fetch-buildings.sh downloads building footprints in tiles
 scripts/build-data.mjs     converts raw extracts into public/data/lucknow.json
 .github/workflows/build-lucknow-data.yml  runs the pipeline and commits the map data
+.github/workflows/static.yml               builds the game and deploys it to GitHub Pages
 ```
 
 ## Map data pipeline
