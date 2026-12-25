@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#1a130d" />
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  <title>Lucknow: Nawabi Streets</title>
+  <meta name="description" content="An open-world browser game on the real map of Lucknow. Drive an auto, deliver chai, find landmarks and earn rupees." />
+</head>
+<body>
+  <canvas id="gl"></canvas>
+
+  <div id="hud" class="hidden">
+    <div id="topleft" class="panel">
+      <div class="brand">LUCKNOW <span>Nawabi Streets</span></div>
+      <div class="cash">₹<span id="cash">0</span></div>
+      <div class="row"><span class="label">Landmarks found</span><span id="found">0 / 12</span></div>
+      <div class="row"><span class="label">Deliveries</span><span id="deliveries">0</span></div>
+    </div>
+
+    <div id="mission" class="panel">
+      <div class="mh"><span id="mTag">CHAI ORDER</span><span id="mTimer"></span></div>
+      <div id="mTitle">Loading…</div>
+      <div id="mSub"></div>
+      <div class="mbar"><i id="mFill"></i></div>
+    </div>
+
+    <div id="toasts"></div>
+
+    <div id="bottom">
+      <div id="road" class="panel">—</div>
+      <div class="panel speedo"><span id="speed">0</span><small>km/h</small></div>
+    </div>
+
+    <div id="mapWrap" class="panel"><canvas id="minimap"></canvas></div>
+
+    <div id="hint">W / S drive &nbsp;·&nbsp; A / D steer &nbsp;·&nbsp; Space brake &nbsp;·&nbsp; R reset to road &nbsp;·&nbsp; Esc pause</div>
+  </div>
+
+  <div id="start" class="overlay hidden">
+    <div class="card">
+      <div class="kicker">A fan-made open-world game</div>
+      <h1>LUCKNOW</h1>
+      <div class="sub">Nawabi Streets</div>
+      <p class="lead">Drive an auto across the real map of Lucknow. Pick up chai orders at famous places, drop them before the timer runs out, and find the city's landmarks along the way.</p>
+      <div class="controls">
+        <div><b>W / ↑</b> accel</div>
+        <div><b>S / ↓</b> brake &amp; reverse</div>
+        <div><b>A / D or ← / →</b> steer</div>
+        <div><b>Space</b> handbrake</div>
+        <div><b>R</b> back on the road</div>
+        <div><b>Esc / P</b> pause</div>
+      </div>
+      <button id="playBtn">Start driving</button>
+      <div class="fine">Roads, river and parks come from OpenStreetMap. Building positions are partly generated. Map data © OpenStreetMap contributors (ODbL).</div>
+    </div>
+  </div>
+
+  <div id="pause" class="overlay hidden">
+    <div class="card small">
+      <h2>Paused</h2>
+      <p class="lead">Take a breath. The city waits.</p>
+      <button id="resumeBtn">Resume</button>
+    </div>
+  </div>
+
+  <div id="loading" class="overlay">
+    <div class="card small">
+      <h2>Lucknow: Nawabi Streets</h2>
+      <p class="lead" id="loadMsg">Loading the map of Lucknow…</p>
+      <div class="loadbar"><i id="loadFill"></i></div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
