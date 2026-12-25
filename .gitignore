@@ -1,0 +1,7 @@
+node_modules/
+dist/
+shots/
+.vite/
+scripts/raw/*.json
+scripts/raw/*.tmp
+scripts/raw/*.log
