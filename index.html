@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
   <meta name="theme-color" content="#1a130d" />
   <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
   <title>Lucknow: Nawabi Streets</title>
@@ -36,6 +36,18 @@
     <div id="mapWrap" class="panel"><canvas id="minimap"></canvas></div>
 
     <div id="hint">W / S drive &nbsp;·&nbsp; A / D steer &nbsp;·&nbsp; Space brake &nbsp;·&nbsp; R reset to road &nbsp;·&nbsp; Esc pause</div>
+
+    <div id="touch" aria-label="Touch controls">
+      <div class="tgroup">
+        <button type="button" id="tLeft" class="tbtn" data-key="KeyA" aria-label="Steer left">◀</button>
+        <button type="button" id="tRight" class="tbtn" data-key="KeyD" aria-label="Steer right">▶</button>
+      </div>
+      <div class="tgroup">
+        <button type="button" id="tBrake" class="tbtn" data-key="KeyS" aria-label="Brake and reverse">BRAKE</button>
+        <button type="button" id="tGo" class="tbtn" data-key="KeyW" aria-label="Accelerate">GO</button>
+      </div>
+    </div>
+    <button type="button" id="tReset" class="tbtn" aria-label="Back on the road">RESET</button>
   </div>
 
   <div id="start" class="overlay hidden">
@@ -51,6 +63,7 @@
         <div><b>Space</b> handbrake</div>
         <div><b>R</b> back on the road</div>
         <div><b>Esc / P</b> pause</div>
+        <div><b>Phone</b> on-screen buttons</div>
       </div>
       <button id="playBtn">Start driving</button>
       <div class="fine">Roads, river and parks come from OpenStreetMap. Building positions are partly generated. Map data © OpenStreetMap contributors (ODbL).</div>

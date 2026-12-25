@@ -16,7 +16,7 @@ npm run dev      # open the printed local URL
 npm run build    # production build in dist/
 ```
 
-You need Node.js 20 or newer. The game runs best on a laptop or desktop with a keyboard.
+You need Node.js 20 or newer. The game runs on a laptop or desktop with a keyboard. On a phone or tablet, touch buttons appear on screen: steer left and right, GO, BRAKE and RESET.
 
 ## Controls
 
@@ -27,6 +27,7 @@ You need Node.js 20 or newer. The game runs best on a laptop or desktop with a k
 | Space | handbrake |
 | R | back on the road |
 | Esc / P | pause |
+| On-screen buttons (phone) | ◀ ▶ steer, GO accelerate, BRAKE slow down and reverse, RESET back on the road |
 
 ## What is in the game
 
@@ -39,7 +40,7 @@ You need Node.js 20 or newer. The game runs best on a laptop or desktop with a k
 
 ```
 index.html            page shell and HUD markup
-src/main.js           game loop, driving, missions, HUD, camera
+src/main.js           game loop, driving, missions, HUD, camera, touch buttons
 src/world.js          builds the 3D world (roads, river, parks, rails, buildings) and collision
 src/landmarks.js      procedural 3D landmark models and labels
 src/minimap.js        prerendered minimap and live markers
