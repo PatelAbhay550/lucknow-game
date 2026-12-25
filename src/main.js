@@ -1,4 +1,4 @@
-// Lucknow: Nawabi Streets \u2014 game bootstrap, driving, missions and HUD.
+// Lucknow: Nawabi Streets — game bootstrap, driving, missions and HUD.
 import * as THREE from 'three';
 import './style.css';
 import { buildWorld } from './world.js';
@@ -115,10 +115,48 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Enter' && state === 'menu') startGame();
 });
 window.addEventListener('keyup', (e) => keys.delete(e.code));
-window.addEventListener('blur', () => { keys.clear(); if (state === 'playing') togglePause(); });
+window.addEventListener('blur', () => { keys.clear(); releaseTouchKeys(); if (state === 'playing') togglePause(); });
+
+// ---------- Touch controls (on-screen buttons on phones and tablets) ----------
+const isTouch = window.matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints || 0) > 0;
+if (isTouch) document.body.classList.add('touch');
+const touchKeys = new Set();
+for (const btn of document.querySelectorAll('#touch [data-key]')) {
+  const code = btn.dataset.key;
+  const press = (e) => {
+    e.preventDefault();
+    touchKeys.add(code);
+    keys.add(code);
+    btn.classList.add('down');
+    try { btn.setPointerCapture(e.pointerId); } catch { /* not all browsers support it */ }
+  };
+  const release = () => {
+    touchKeys.delete(code);
+    keys.delete(code);
+    btn.classList.remove('down');
+  };
+  btn.addEventListener('pointerdown', press);
+  btn.addEventListener('pointerup', release);
+  btn.addEventListener('pointercancel', release);
+  btn.addEventListener('lostpointercapture', release);
+  btn.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+const tReset = $('tReset');
+if (tReset) {
+  tReset.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    if (state === 'playing') resetToRoad();
+  });
+  tReset.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+function releaseTouchKeys() {
+  for (const code of touchKeys) keys.delete(code);
+  touchKeys.clear();
+  for (const b of document.querySelectorAll('#touch .down')) b.classList.remove('down');
+}
 
 // ---------- HUD helpers ----------
-const inr = (n) => '\u20b9' + Math.round(n).toLocaleString('en-IN');
+const inr = (n) => '₹' + Math.round(n).toLocaleString('en-IN');
 function setCash(n) { cash = n; el.cash.textContent = Math.round(n).toLocaleString('en-IN'); }
 function updateStats() {
   el.found.textContent = `${discovered.size} / ${discoveryGoal}`;
@@ -139,14 +177,14 @@ function setLoad(pct, msg) {
 // ---------- Boot ----------
 async function boot() {
   try {
-    setLoad(12, 'Loading the map of Lucknow\u2026');
+    setLoad(12, 'Loading the map of Lucknow…');
     const res = await fetch(`${import.meta.env.BASE_URL}data/lucknow.json`);
     if (!res.ok) throw new Error('map data HTTP ' + res.status);
     data = await res.json();
-    setLoad(38, 'Building streets, river and parks\u2026');
+    setLoad(38, 'Building streets, river and parks…');
     await nextFrame();
     world = buildWorld(data, scene);
-    setLoad(70, 'Raising the landmarks\u2026');
+    setLoad(70, 'Raising the landmarks…');
     await nextFrame();
 
     // landmarks
@@ -165,7 +203,7 @@ async function boot() {
 
     buildAuto();
 
-    setLoad(88, 'Drawing the minimap\u2026');
+    setLoad(88, 'Drawing the minimap…');
     await nextFrame();
     minimap = new Minimap(data, el.minimap);
 
@@ -232,6 +270,7 @@ function startGame() {
   el.start.classList.add('hidden');
   el.hud.classList.remove('hidden');
   keys.clear();
+  releaseTouchKeys();
   startMission(null);
   toast(`Welcome to <b>Lucknow</b>. Follow the blue light to pick up your first chai order.`, 6000);
   last = performance.now();
@@ -240,10 +279,12 @@ function togglePause() {
   if (state === 'playing') {
     state = 'paused';
     el.pause.classList.remove('hidden');
+    releaseTouchKeys();
   } else if (state === 'paused') {
     state = 'playing';
     el.pause.classList.add('hidden');
     keys.clear();
+    releaseTouchKeys();
     last = performance.now();
   }
 }
@@ -295,7 +336,7 @@ function updateMission(dt) {
       missionDropBeacon.visible = true;
       el.mTag.textContent = 'DELIVER';
       el.mTitle.innerHTML = `Deliver the chai to <b style="color:#fff3d6">${mission.drop.name}</b>`;
-      el.mSub.textContent = `${Math.round(mission.dist)} m away \u00b7 follow the green light`;
+      el.mSub.textContent = `${Math.round(mission.dist)} m away · follow the green light`;
       toast(`Chai picked up at <b>${mission.pickup.name}</b>. Deliver it to <b>${mission.drop.name}</b> in ${mission.timeTotal} s.`);
     }
   } else if (mission.state === 'drop') {
@@ -318,7 +359,7 @@ function updateMission(dt) {
       mission = null;
       missionCooldown = 2.4;
       el.mTag.textContent = 'CHAI ORDER';
-      el.mTitle.textContent = 'Next order coming\u2026';
+      el.mTitle.textContent = 'Next order coming…';
       el.mSub.textContent = '';
       el.mTimer.textContent = '';
       el.mFill.style.width = '100%';
@@ -329,7 +370,7 @@ function updateMission(dt) {
       mission = null;
       missionCooldown = 2.0;
       el.mTag.textContent = 'CHAI ORDER';
-      el.mTitle.textContent = 'Next order coming\u2026';
+      el.mTitle.textContent = 'Next order coming…';
       el.mSub.textContent = '';
       el.mTimer.textContent = '';
       el.mFill.style.width = '100%';
@@ -346,7 +387,7 @@ function updateDiscovery() {
       discovered.add(lm.l.id);
       setCash(cash + 50);
       updateStats();
-      toast(`<b>${lm.l.name}</b> found (${discovered.size}/${discoveryGoal}) \u00b7 +\u20b950<br><span style="color:#c8b99f">${lm.l.fact}</span>`, 8500);
+      toast(`<b>${lm.l.name}</b> found (${discovered.size}/${discoveryGoal}) · +₹50<br><span style="color:#c8b99f">${lm.l.fact}</span>`, 8500);
     }
   }
 }
@@ -429,7 +470,7 @@ function physics(dt) {
 
 let lastRoadText = '';
 function updateRoadLabel() {
-  if (!roadInfo) { el.road.textContent = '\u2014'; return; }
+  if (!roadInfo) { el.road.textContent = '—'; return; }
   let txt;
   if (!onRoad && roadInfo.dist >= 3.0) txt = roadInfo.dist > 40 ? 'Off the map roads' : 'Off road';
   else if (roadInfo.name) txt = roadInfo.name;
