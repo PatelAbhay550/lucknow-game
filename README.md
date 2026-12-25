@@ -32,7 +32,8 @@ You need Node.js 20 or newer. The game runs on a laptop or desktop with a keyboa
 ## What is in the game
 
 - Real Lucknow roads, Gomti river, parks, rail lines and some building footprints, all from OpenStreetMap for the central city (about 11 km x 7 km around Hazratganj, the old city, Charbagh, Gomti Nagar and the Cantonment).
-- 12 landmarks with simple 3D models: Rumi Darwaza, Bara Imambara, Chhota Imambara, Husainabad Clock Tower, Charbagh Railway Station, Hazratganj, Ambedkar Memorial Park, The Residency, La Martiniere College, Lucknow Zoo, Dilkusha Kothi, Shah Najaf Imambara.
+- 12 landmarks with 3D models: Rumi Darwaza, Bara Imambara, Chhota Imambara, Husainabad Clock Tower, Charbagh Railway Station, Hazratganj, Ambedkar Memorial Park, The Residency, La Martiniere College, Lucknow Zoo, Dilkusha Kothi, Shah Najaf Imambara.
+- The city is filled with 3D models: buildings with window fronts and flat roofs, trees and palms, street lamps, parked cars, auto rickshaws and buses, cows, people, and lane markings on main roads. All models are built in code, so the game loads no model files.
 - Chai order missions with a timer, rewards and tips, a round minimap, and landmark discovery facts.
 - Extra buildings along smaller roads are generated filler to fill gaps in the map data. They are not survey data.
 
@@ -41,8 +42,9 @@ You need Node.js 20 or newer. The game runs on a laptop or desktop with a keyboa
 ```
 index.html            page shell and HUD markup
 src/main.js           game loop, driving, missions, HUD, camera, touch buttons
-src/world.js          builds the 3D world (roads, river, parks, rails, buildings) and collision
+src/world.js          builds the 3D world (roads, river, parks, rails, buildings, lane markings) and collision
 src/landmarks.js      procedural 3D landmark models and labels
+src/props.js          procedural 3D models for trees, lamps, vehicles, cows and people
 src/minimap.js        prerendered minimap and live markers
 src/style.css         UI styles
 public/data/lucknow.json   generated game map data (see below)

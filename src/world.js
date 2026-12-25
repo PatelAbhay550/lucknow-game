@@ -97,7 +97,7 @@ export function buildWorld(data, scene) {
   // ----- Ground -----
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(60000, 60000),
-    new THREE.MeshBasicMaterial({ color: '#9f8a6d' })
+    new THREE.MeshBasicMaterial({ color: '#9f8a6d', polygonOffset: true, polygonOffsetFactor: 4, polygonOffsetUnits: 4 })
   );
   ground.rotation.x = -Math.PI / 2;
   ground.position.set(cxWorld, 0, czWorld);
@@ -106,20 +106,20 @@ export function buildWorld(data, scene) {
   // ----- Parks / green -----
   {
     const pos = [], idx = [];
-    pushFlatPolys(pos, idx, data.green, 0.06);
+    pushFlatPolys(pos, idx, data.green, 0.12);
     if (idx.length) group.add(meshFrom(pos, idx, '#76934f', { double: true }));
   }
 
   // ----- Water polygons -----
   {
     const pos = [], idx = [];
-    pushFlatPolys(pos, idx, data.water.polys, 0.10);
+    pushFlatPolys(pos, idx, data.water.polys, 0.15);
     if (idx.length) group.add(meshFrom(pos, idx, '#4c84a1', { double: true }));
   }
   // ----- River / canal ribbons -----
   {
     const pos = [], idx = [];
-    for (const w of data.water.lines) pushRibbon(pos, idx, w.p, w.w, 0.14);
+    for (const w of data.water.lines) pushRibbon(pos, idx, w.p, w.w, 0.17);
     if (idx.length) group.add(meshFrom(pos, idx, '#4c84a1', { double: true }));
   }
 
@@ -144,34 +144,128 @@ export function buildWorld(data, scene) {
     if (idx.length) group.add(meshFrom(pos, idx, '#4c4038', { double: true }));
   }
 
-  // ----- Buildings (instanced boxes) -----
+  // ----- Lane dashes on main roads -----
+  {
+    const pos = [], idx = [];
+    for (const r of data.roads) {
+      const cls = r.c;
+      if (cls !== 'trunk' && cls !== 'primary' && cls !== 'secondary') continue;
+      const y = (ROAD_Y[cls] ?? 0.33) + 0.05;
+      const dashW = cls === 'trunk' ? 0.30 : 0.24;
+      const dashL = 3.2, gap = 4.2;
+      let travelled = 0, nextStart = 0;
+      for (let i = 2; i < r.p.length; i += 2) {
+        const ax = r.p[i - 2], az = r.p[i - 1], bx = r.p[i], bz = r.p[i + 1];
+        const dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz);
+        if (len < 0.01) continue;
+        const ux = dx / len, uz = dz / len, nx = -uz, nz = ux;
+        let s = nextStart;
+        while (s < travelled + len) {
+          const e = Math.min(travelled + len, s + dashL);
+          const t0 = s - travelled, t1 = e - travelled;
+          if (t1 > t0 + 0.2) {
+            const hw = dashW / 2;
+            const x0 = ax + ux * t0, z0 = az + uz * t0, x1 = ax + ux * t1, z1 = az + uz * t1;
+            const base = pos.length / 3;
+            pos.push(x0 + nx * hw, y, z0 + nz * hw, x0 - nx * hw, y, z0 - nz * hw, x1 + nx * hw, y, z1 + nz * hw, x1 - nx * hw, y, z1 - nz * hw);
+            idx.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+          }
+          s += dashL + gap;
+        }
+        nextStart = s;
+        travelled += len;
+      }
+    }
+    if (idx.length) {
+      const m = meshFrom(pos, idx, '#e6dcc6', { double: true, fog: true });
+      m.material.transparent = true; m.material.opacity = 0.72; m.material.depthWrite = false;
+      group.add(m);
+    }
+  }
+
+  // ----- Buildings (merged geometry: windowed walls + flat roofs) -----
   const buildings = data.buildings;
   {
-    const geo = new THREE.BoxGeometry(1, 1, 1);
-    geo.translate(0, 0.5, 0);
-    const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
-    const inst = new THREE.InstancedMesh(geo, mat, buildings.length);
-    inst.frustumCulled = false;
-    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
-    const yAxis = new THREE.Vector3(0, 1, 0);
-    const color = new THREE.Color();
+    // Facade tile: one floor and one window, tinted per building by vertex colour.
+    const fc = document.createElement('canvas');
+    fc.width = 96; fc.height = 96;
+    const fx = fc.getContext('2d');
+    fx.fillStyle = '#f5f1e8'; fx.fillRect(0, 0, 96, 96);
+    fx.fillStyle = '#e2dbcd'; fx.fillRect(0, 87, 96, 9);
+    fx.fillStyle = '#d5cdbd'; fx.fillRect(17, 19, 62, 62);
+    const gr = fx.createLinearGradient(0, 24, 0, 77);
+    gr.addColorStop(0, '#3c4a54'); gr.addColorStop(1, '#60727f');
+    fx.fillStyle = gr; fx.fillRect(22, 24, 52, 52);
+    fx.fillStyle = 'rgba(255,255,255,0.16)'; fx.beginPath(); fx.moveTo(22, 24); fx.lineTo(46, 24); fx.lineTo(22, 58); fx.closePath(); fx.fill();
+    fx.fillStyle = '#d5cdbd'; fx.fillRect(46, 24, 3, 52); fx.fillRect(22, 48, 52, 3);
+    fx.fillStyle = '#eae4d8'; fx.fillRect(15, 79, 66, 5);
+    const facade = new THREE.CanvasTexture(fc);
+    facade.wrapS = facade.wrapT = THREE.RepeatWrapping;
+    facade.colorSpace = THREE.SRGBColorSpace;
+    facade.anisotropy = 4;
+
+    const wPos = [], wNor = [], wUV = [], wCol = [];
+    const rPos = [], rNor = [], rCol = [];
     const palette = data.colors.map((c) => new THREE.Color(c));
+    const col = new THREE.Color(), roofCol = new THREE.Color();
+    const ROOF_MIX = new THREE.Color('#8a7a68');
+    const WALL_W = 4.2, FLOOR_H = 3.3;
     for (let i = 0; i < buildings.length; i++) {
       const b = buildings[i]; // [cx, cz, w, d, rot, height, colorIndex]
-      q.setFromAxisAngle(yAxis, -b[4]);
-      p.set(b[0], 0, b[1]);
-      s.set(b[2], b[5], b[3]);
-      m.compose(p, q, s);
-      inst.setMatrixAt(i, m);
-      color.copy(palette[b[6] % palette.length]);
-      // small deterministic shade variation
-      const v = 0.9 + ((i * 2654435761) >>> 0) % 1000 / 5000;
-      color.multiplyScalar(v);
-      inst.setColorAt(i, color);
+      const cx = b[0], cz = b[1], w = b[2], d = b[3], rot = b[4], h = b[5];
+      const c = Math.cos(rot), s = Math.sin(rot);
+      col.copy(palette[b[6] % palette.length]);
+      col.multiplyScalar(0.92 + (((i * 2654435761) >>> 0) % 1000) / 5000);
+      roofCol.copy(col).multiplyScalar(0.7).lerp(ROOF_MIX, 0.4);
+      const hw = w / 2, hd = d / 2;
+      const loc = [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]];
+      const pts = loc.map(([u, vv]) => [cx + u * c - vv * s, cz + u * s + vv * c]);
+      const uo = ((i * 37) % 100) / 100;
+      for (let k = 0; k < 4; k++) {
+        const a = pts[k], b2 = pts[(k + 1) % 4];
+        const len = Math.hypot(b2[0] - a[0], b2[1] - a[1]);
+        if (len < 0.05) continue;
+        let nx = (a[0] + b2[0]) / 2 - cx, nz = (a[1] + b2[1]) / 2 - cz;
+        const nl = Math.hypot(nx, nz) || 1; nx /= nl; nz /= nl;
+        const repU = len / WALL_W, repV = h / FLOOR_H;
+        wPos.push(
+          a[0], 0, a[1], b2[0], 0, b2[1], b2[0], h, b2[1],
+          a[0], 0, a[1], b2[0], h, b2[1], a[0], h, a[1],
+        );
+        for (let q = 0; q < 6; q++) { wNor.push(nx, 0, nz); wCol.push(col.r, col.g, col.b); }
+        wUV.push(
+          uo, 0, uo + repU, 0, uo + repU, repV,
+          uo, 0, uo + repU, repV, uo, repV,
+        );
+      }
+      const top = pts.map(([x, z]) => [x, h, z]);
+      rPos.push(
+        top[0][0], top[0][1], top[0][2], top[1][0], top[1][1], top[1][2], top[2][0], top[2][1], top[2][2],
+        top[0][0], top[0][1], top[0][2], top[2][0], top[2][1], top[2][2], top[3][0], top[3][1], top[3][2],
+      );
+      for (let q = 0; q < 6; q++) { rNor.push(0, 1, 0); rCol.push(roofCol.r, roofCol.g, roofCol.b); }
     }
-    inst.instanceMatrix.needsUpdate = true;
-    if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
-    group.add(inst);
+    {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(wPos, 3));
+      geo.setAttribute('normal', new THREE.Float32BufferAttribute(wNor, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(wUV, 2));
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(wCol, 3));
+      const mat = new THREE.MeshLambertMaterial({ map: facade, vertexColors: true, side: THREE.DoubleSide });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.frustumCulled = false;
+      group.add(mesh);
+    }
+    {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(rPos, 3));
+      geo.setAttribute('normal', new THREE.Float32BufferAttribute(rNor, 3));
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(rCol, 3));
+      const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.frustumCulled = false;
+      group.add(mesh);
+    }
   }
 
   // ----- Collision grid -----
