@@ -369,6 +369,7 @@ console.log('OSM buildings', buildings.length);
       while (nextAt <= acc + segLen && placed < FILLER_MAX) {
         const t = nextAt - acc;
         const x = ax + ux * t, z = az + uz * t;
+        nextAt += 0; // set later
         const side = rand() < 0.5 ? 1 : -1;
         const w = 8 + rand() * 14; // frontage along road
         const d = 7 + rand() * 7; // depth away from road
