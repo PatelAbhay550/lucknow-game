@@ -1,0 +1,19 @@
+{
+  "name": "lucknow-nawabi-streets",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Lucknow: Nawabi Streets. A browser game on the real map of Lucknow.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "data": "node scripts/build-data.mjs"
+  },
+  "dependencies": {
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
+  }
+}
