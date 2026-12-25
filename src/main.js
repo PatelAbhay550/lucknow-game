@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import './style.css';
 import { buildWorld } from './world.js';
 import { buildLandmark, makeBeacon } from './landmarks.js';
+import { buildProps } from './props.js';
 import { Minimap } from './minimap.js';
 
 // ---------- DOM ----------
@@ -26,7 +27,8 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(SKY);
 scene.fog = new THREE.Fog(SKY, 320, 1550);
 
-const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 1, 4200);
+// Far plane sits just past the end of the fog, so far city blocks are not drawn.
+const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 1, 1800);
 
 const hemi = new THREE.HemisphereLight(0xfff1dc, 0x9c8672, 1.3);
 scene.add(hemi);
@@ -60,45 +62,90 @@ const wheels = [];
 let cameraPos = new THREE.Vector3(), cameraLook = new THREE.Vector3();
 
 function lam(color) { return new THREE.MeshLambertMaterial({ color }); }
-function addBox(g, color, w, h, d, x, y, z, rz = 0, ry = 0) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), lam(color));
-  m.position.set(x, y, z); m.rotation.z = rz; m.rotation.y = ry; g.add(m); return m;
-}
 
+// The player's auto rickshaw: an open passenger seat, driver, canopy and three wheels.
 function buildAuto() {
   autoRoot = new THREE.Group();
   autoBody = new THREE.Group();
   autoRoot.add(autoBody);
-  const GREEN = '#2c8b57', GREEN_D = '#226f46', YELLOW = '#f1c232', BLACK = '#1b1b1b', GLASS = '#22343d';
-  // chassis and lower body
-  addBox(autoBody, GREEN_D, 2.9, 0.42, 1.24, 0, 0.5, 0);
-  addBox(autoBody, GREEN, 2.7, 0.52, 1.3, -0.05, 0.92, 0);
-  // driver cabin
-  addBox(autoBody, GREEN, 1.75, 0.92, 1.26, -0.42, 1.5, 0);
-  addBox(autoBody, YELLOW, 2.0, 0.14, 1.38, -0.42, 1.99, 0); // roof canopy
-  addBox(autoBody, YELLOW, 0.7, 0.95, 1.24, 0.92, 1.3, 0); // front cowl
-  addBox(autoBody, YELLOW, 0.5, 0.22, 1.3, 1.28, 1.62, 0);
+  const GREEN = '#2c8b57', GREEN_D = '#1e6a43', GREEN_L = '#35a065';
+  const YELLOW = '#f1c232', YELLOW_D = '#d5a41d';
+  const GLASS = '#22343d', SEAT = '#5b3b26', SKIN = '#b97a4e', SHIRT = '#e9e2d2', TURBAN = '#d9543a', CHROME = '#d2c9b6';
+  const B = (color, w, h, d, x, yb, z, rz = 0, ry = 0) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), lam(color));
+    m.position.set(x, yb + h / 2, z); m.rotation.z = rz; m.rotation.y = ry; autoBody.add(m); return m;
+  };
+  const C = (color, rt, rb, h, x, yb, z, seg = 10) => {
+    const g = new THREE.CylinderGeometry(rt, rb, h, seg).translate(0, h / 2, 0);
+    const m = new THREE.Mesh(g, lam(color));
+    m.position.set(x, yb, z); autoBody.add(m); return m;
+  };
+  const S = (mat, r, x, y, z, seg = 12) => {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(r, seg, Math.max(6, seg - 2)), mat);
+    m.position.set(x, y, z); autoBody.add(m); return m;
+  };
+  // chassis, floor and lower green body
+  B(GREEN_D, 2.75, 0.26, 1.30, 0, 0.38, 0);
+  B(GREEN_D, 2.55, 0.10, 1.42, -0.05, 0.62, 0);
+  B(GREEN, 2.30, 0.40, 1.40, -0.10, 0.70, 0);
+  // rear panel, window and plate
+  B(GREEN_D, 0.12, 0.95, 1.36, -1.22, 0.72, 0);
+  B('#26363e', 0.05, 0.30, 0.86, -1.29, 1.38, 0);
+  B('#efe7d2', 0.06, 0.15, 0.46, -1.30, 0.68, 0);
+  // canopy frame and roof
+  for (const sz of [-1, 1]) B(GREEN_D, 1.60, 0.09, 0.09, -0.42, 1.62, sz * 0.67);
+  B(YELLOW, 1.95, 0.12, 1.48, -0.45, 2.06, 0);
+  B(YELLOW_D, 0.95, 0.10, 1.44, 0.42, 2.04, 0);
+  B(YELLOW_D, 0.08, 0.15, 1.44, 0.88, 1.98, 0);
+  // rolled canopy at the back
+  {
+    const g = new THREE.CylinderGeometry(0.13, 0.13, 1.42, 10).rotateX(Math.PI / 2);
+    const m = new THREE.Mesh(g, lam(YELLOW_D)); m.position.set(-1.44, 2.02, 0); autoBody.add(m);
+  }
+  // passenger seat
+  B(SEAT, 0.16, 0.62, 1.12, -0.94, 0.86, 0);
+  B(SEAT, 0.60, 0.14, 1.12, -0.62, 0.92, 0);
+  // driver seat, driver, turban and arms
+  B(SEAT, 0.42, 0.12, 0.50, 0.10, 0.90, 0);
+  B(SEAT, 0.12, 0.50, 0.50, -0.13, 0.98, 0);
+  B(SHIRT, 0.30, 0.50, 0.42, 0.14, 1.02, 0);
+  S(lam(SKIN), 0.155, 0.20, 1.70, 0, 10);
+  S(lam(TURBAN), 0.185, 0.19, 1.83, 0, 8);
+  for (const sz of [-1, 1]) B(SHIRT, 0.42, 0.10, 0.10, 0.34, 1.32, sz * 0.24, -0.22);
+  // handlebar
+  {
+    const g = new THREE.CylinderGeometry(0.035, 0.035, 0.86, 8).rotateX(Math.PI / 2);
+    const m = new THREE.Mesh(g, lam(CHROME)); m.position.set(0.52, 1.34, 0); autoBody.add(m);
+  }
+  C(CHROME, 0.035, 0.035, 0.40, 0.46, 0.96, 0);
   // windshield
-  addBox(autoBody, GLASS, 0.08, 0.82, 1.14, 0.58, 1.72, 0, -0.28);
-  // rear canopy side flaps
-  addBox(autoBody, '#e7b637', 1.5, 0.1, 1.4, -0.42, 2.06, 0);
-  // headlight and tail lights
-  const hl = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), new THREE.MeshBasicMaterial({ color: '#fff3c4' }));
-  hl.position.set(1.56, 1.36, 0); autoBody.add(hl);
-  addBox(autoBody, '#b83b2e', 0.06, 0.18, 0.26, -1.48, 1.05, 0.42);
-  addBox(autoBody, '#b83b2e', 0.06, 0.18, 0.26, -1.48, 1.05, -0.42);
-  // bumper
-  addBox(autoBody, '#2a2a2a', 0.12, 0.18, 1.2, 1.58, 0.62, 0);
-  // wheels
+  B(GLASS, 0.07, 0.80, 1.10, 0.68, 1.40, 0, -0.26);
+  // front cowl and nose
+  B(GREEN, 0.60, 0.92, 1.18, 0.90, 0.74, 0);
+  B(GREEN_L, 0.08, 0.34, 1.04, 1.20, 0.74, 0);
+  B(YELLOW_D, 0.36, 0.62, 1.02, 1.24, 0.68, 0);
+  B('#2a2a2a', 0.12, 0.16, 1.16, 1.44, 0.48, 0);
+  // lights
+  S(new THREE.MeshBasicMaterial({ color: '#fff3c4' }), 0.15, 1.44, 1.2, 0, 10);
+  B('#e08a2b', 0.08, 0.10, 0.16, 1.40, 1.02, 0.42);
+  B('#e08a2b', 0.08, 0.10, 0.16, 1.40, 1.02, -0.42);
+  B('#b83b2e', 0.06, 0.18, 0.26, -1.29, 0.98, 0.44);
+  B('#b83b2e', 0.06, 0.18, 0.26, -1.29, 0.98, -0.44);
+  // front fender and fork
+  B(GREEN_D, 0.92, 0.12, 0.42, 1.05, 0.66, 0);
+  C(CHROME, 0.035, 0.035, 0.48, 1.05, 0.36, 0.11, 6);
+  C(CHROME, 0.035, 0.035, 0.48, 1.05, 0.36, -0.11, 6);
+  // wheels with hubs
   const wg = new THREE.CylinderGeometry(0.34, 0.34, 0.22, 14);
   wg.rotateX(Math.PI / 2);
-  const wm = lam(BLACK);
-  for (const [wx, wz] of [[1.02, 0], [-0.86, 0.62], [-0.86, -0.62]]) {
+  const wm = lam('#1b1b1b');
+  for (const [wx, wz, ww] of [[1.05, 0, 0.18], [-0.86, 0.64, 0.24], [-0.86, -0.64, 0.24]]) {
     const w = new THREE.Mesh(wg, wm);
+    w.scale.z = ww / 0.22;
     w.position.set(wx, 0.34, wz);
     autoBody.add(w); wheels.push(w);
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.24, 10), lam('#d7c79b'));
-    hub.rotation.x = Math.PI / 2; hub.position.set(wx, 0.34, wz); autoBody.add(hub);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.26, 10).rotateX(Math.PI / 2), lam('#d7c79b'));
+    hub.position.set(wx, 0.34, wz); autoBody.add(hub);
   }
   autoRoot.rotation.y = 0;
   scene.add(autoRoot);
@@ -203,7 +250,11 @@ async function boot() {
 
     buildAuto();
 
-    setLoad(88, 'Drawing the minimap…');
+    setLoad(80, 'Planting trees and adding traffic…');
+    await nextFrame();
+    window.__lucknowProps = buildProps(data, world, scene, data.landmarks).counts;
+
+    setLoad(90, 'Drawing the minimap…');
     await nextFrame();
     minimap = new Minimap(data, el.minimap);
 
@@ -600,6 +651,8 @@ window.__lucknow = {
     camera.position.copy(cameraPos); camera.lookAt(cameraLook);
     updateRoadLabel();
   },
+  info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures }),
+  scene,
   state: () => ({
     x: player.x, z: player.z, h: player.h, v: player.v, cash, deliveries, state,
     discovered: [...discovered],
