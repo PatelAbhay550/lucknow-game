@@ -1,0 +1,41 @@
+name: Build Lucknow map data
+
+on:
+  push:
+    paths:
+      - 'scripts/**'
+      - 'package.json'
+      - '.github/workflows/build-lucknow-data.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-data:
+    runs-on: ubuntu-latest
+    if: ${{ !contains(github.event.head_commit.message, '[skip data]') }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Fetch OpenStreetMap data for central Lucknow
+        run: bash scripts/fetch-data.sh
+
+      - name: Build game map data
+        run: node scripts/build-data.mjs
+
+      - name: Commit map data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data/lucknow.json
+          if git diff --cached --quiet; then
+            echo "No change in map data."
+          else
+            git commit -m "Update generated map data [skip data]"
+            git push
+          fi

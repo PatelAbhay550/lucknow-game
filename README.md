@@ -1,0 +1,67 @@
+# Lucknow: Nawabi Streets
+
+A fan-made open-world browser game on the real map of Lucknow. Drive an auto rickshaw, pick up chai orders at famous places, deliver them before the timer runs out, and find the city's landmarks.
+
+A fan project inspired by the idea of *Kanpur: Bhaukaal City*. All code, models and text here are new and original.
+
+## Play locally
+
+```bash
+npm install
+npm run dev      # open the printed local URL
+npm run build    # production build in dist/
+```
+
+You need Node.js 20 or newer. The game runs best on a laptop or desktop with a keyboard.
+
+## Controls
+
+| Key | Action |
+| --- | --- |
+| W / S or arrow up / down | accelerate, brake and reverse |
+| A / D or arrow left / right | steer |
+| Space | handbrake |
+| R | back on the road |
+| Esc / P | pause |
+
+## What is in the game
+
+- Real Lucknow roads, Gomti river, parks, rail lines and some building footprints, all from OpenStreetMap for the central city (about 11 km x 7 km around Hazratganj, the old city, Charbagh, Gomti Nagar and the Cantonment).
+- 12 landmarks with simple 3D models: Rumi Darwaza, Bara Imambara, Chhota Imambara, Husainabad Clock Tower, Charbagh Railway Station, Hazratganj, Ambedkar Memorial Park, The Residency, La Martiniere College, Lucknow Zoo, Dilkusha Kothi, Shah Najaf Imambara.
+- Chai order missions with a timer, rewards and tips, a round minimap, and landmark discovery facts.
+- Extra buildings along smaller roads are generated filler to fill gaps in the map data. They are not survey data.
+
+## Project layout
+
+```
+index.html            page shell and HUD markup
+src/main.js           game loop, driving, missions, HUD, camera
+src/world.js          builds the 3D world (roads, river, parks, rails, buildings) and collision
+src/landmarks.js      procedural 3D landmark models and labels
+src/minimap.js        prerendered minimap and live markers
+src/style.css         UI styles
+public/data/lucknow.json   generated game map data (see below)
+scripts/fetch-data.sh      downloads OpenStreetMap extracts into scripts/raw
+scripts/fetch-buildings.sh downloads building footprints in tiles
+scripts/build-data.mjs     converts raw extracts into public/data/lucknow.json
+.github/workflows/build-lucknow-data.yml  runs the pipeline and commits the map data
+```
+
+## Map data pipeline
+
+`public/data/lucknow.json` is generated, not edited by hand. On a push that changes `scripts/`, the workflow fetches the raw OpenStreetMap data for central Lucknow from the Overpass API, runs `node scripts/build-data.mjs` (no npm packages needed), and commits the result back with the message "Update generated map data [skip data]".
+
+To rebuild by hand:
+
+```bash
+bash scripts/fetch-data.sh
+node scripts/build-data.mjs
+```
+
+## Credits and licence
+
+- Roads, buildings, water, landuse and rail: (c) OpenStreetMap contributors, Open Database Licence (ODbL) 1.0, https://www.openstreetmap.org/copyright
+- Generated filler buildings, landmark models, game code and writing: original work for this project.
+- 3D rendering: three.js, MIT licence, https://threejs.org
+
+The project code is provided as is for personal and educational use. The map data keeps the ODbL terms above.
